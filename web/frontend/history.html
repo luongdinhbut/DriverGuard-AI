@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Lịch sử và thống kê giám sát tài xế">
+    <title>Lịch Sử Giám Sát — DriverGuard AI</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ── Navbar ──────────────────────────────────── -->
+<nav class="navbar" id="navbar">
+    <div class="navbar__brand">
+        <span class="navbar__brand-icon">🚗</span>
+        <div class="navbar__brand-text">
+            <span>DriverGuard</span> AI
+        </div>
+    </div>
+    <ul class="navbar__nav">
+        <li><a href="/" class="navbar__link" id="nav-home">🏠 Trang Chủ</a></li>
+        <li><a href="/monitor" class="navbar__link" id="nav-monitor">📹 Giám Sát</a></li>
+        <li><a href="/history" class="navbar__link active" id="nav-history">📊 Lịch Sử</a></li>
+    </ul>
+    <div class="navbar__status">
+        <span class="status-dot" id="systemStatus"></span>
+        <span id="systemStatusText">Lịch sử</span>
+    </div>
+</nav>
+
+<!-- ── History Layout ──────────────────────────── -->
+<div class="history-layout">
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div>
+            <h1 class="page-header__title">📊 Lịch Sử & Thống Kê</h1>
+            <p class="page-header__subtitle">Xem lại các phiên giám sát trước đó</p>
+        </div>
+        <button class="btn btn-outline" onclick="loadSessions()">🔄 Làm Mới</button>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="stats-grid" id="summaryStats">
+        <div class="card stat-card">
+            <div class="stat-card__icon">📹</div>
+            <div class="stat-card__value" id="statTotalSessions">0</div>
+            <div class="stat-card__label">Tổng Phiên</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-card__icon">⚠️</div>
+            <div class="stat-card__value text-critical" id="statTotalViolations">0</div>
+            <div class="stat-card__label">Tổng Vi Phạm</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-card__icon">⏱</div>
+            <div class="stat-card__value" id="statTotalTime">0h 0m</div>
+            <div class="stat-card__label">Tổng Thời Gian</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-card__icon">🛡</div>
+            <div class="stat-card__value text-safe" id="statAvgSafety">--%</div>
+            <div class="stat-card__label">Điểm An Toàn TB</div>
+        </div>
+    </div>
+
+    <!-- Sessions List -->
+    <div class="card">
+        <div class="card__header">
+            <span class="card__title">📋 Danh Sách Phiên Giám Sát</span>
+            <span class="text-muted" id="sessionCountText">0 phiên</span>
+        </div>
+        <div class="card__body" style="padding: 0;">
+            <!-- Table header -->
+            <div class="session-item" style="background: rgba(148,163,184,0.05); cursor: default; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary);">
+                <span>Thời Gian</span>
+                <span style="text-align: center;">Thời Lượng</span>
+                <span style="text-align: center;">Vi Phạm</span>
+                <span style="text-align: center;">Risk Max</span>
+                <span style="text-align: center;">An Toàn</span>
+                <span style="text-align: center;">Chi Tiết</span>
+            </div>
+            <ul class="session-list" id="sessionList">
+                <li style="text-align: center; color: var(--text-muted); padding: 40px; grid-column: 1 / -1;">
+                    Đang tải dữ liệu...
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- ── Detail Modal ────────────────────────────── -->
+<div class="modal-overlay" id="detailModal">
+    <div class="modal">
+        <div class="modal__header">
+            <h2 class="modal__title" id="modalTitle">Chi Tiết Phiên #--</h2>
+            <button class="modal__close" onclick="closeModal()">✕</button>
+        </div>
+        <div class="modal__body" id="modalBody">
+            <!-- Stats -->
+            <div class="stats-grid mb-16" id="modalStats"></div>
+
+            <!-- Charts -->
+            <div class="chart-grid mb-16">
+                <div class="card">
+                    <div class="card__header">
+                        <span class="card__title">📈 Risk Timeline</span>
+                    </div>
+                    <div class="card__body">
+                        <div class="chart-container">
+                            <canvas id="modalTimelineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card__header">
+                        <span class="card__title">🥧 Phân Bổ Hành Vi</span>
+                    </div>
+                    <div class="card__body">
+                        <div class="chart-container">
+                            <canvas id="modalPieChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Violations Table -->
+            <div class="card">
+                <div class="card__header">
+                    <span class="card__title">⚠️ Chi Tiết Vi Phạm</span>
+                </div>
+                <div class="card__body" style="padding: 0; overflow-x: auto;">
+                    <table class="violations-table" id="violationsTable">
+                        <thead>
+                            <tr>
+                                <th>Thời Điểm</th>
+                                <th>Loại</th>
+                                <th>Risk</th>
+                                <th>Severity</th>
+                                <th>Thời Lượng</th>
+                                <th>Phone</th>
+                                <th>Head</th>
+                            </tr>
+                        </thead>
+                        <tbody id="violationsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+/* ══════════════════════════════════════════════════
+   HISTORY PAGE LOGIC
+   ══════════════════════════════════════════════════ */
+
+let allSessions = [];
+let modalTimelineChartInstance = null;
+let modalPieChartInstance = null;
+
+// ── Load sessions on page load ───────────────────
+document.addEventListener('DOMContentLoaded', loadSessions);
+
+async function loadSessions() {
+    try {
+        const res = await fetch('/api/sessions');
+        const data = await res.json();
+        allSessions = data.sessions || [];
+        renderSessions(allSessions);
+        updateSummaryStats(allSessions);
+    } catch (err) {
+        console.error('Failed to load sessions:', err);
+        document.getElementById('sessionList').innerHTML =
+            '<li style="text-align:center;color:var(--text-muted);padding:40px;grid-column:1/-1;">Không thể tải dữ liệu</li>';
+    }
+}
+
+function renderSessions(sessions) {
+    const list = document.getElementById('sessionList');
+    const countText = document.getElementById('sessionCountText');
+    countText.textContent = `${sessions.length} phiên`;
+
+    if (sessions.length === 0) {
+        list.innerHTML = '<li style="text-align:center;color:var(--text-muted);padding:40px;grid-column:1/-1;">Chưa có phiên giám sát nào</li>';
+        return;
+    }
+
+    list.innerHTML = sessions.map(s => {
+        const startDate = s.started_at ? new Date(s.started_at) : null;
+        const timeStr = startDate ? startDate.toLocaleString('vi-VN') : '--';
+        const duration = formatDuration(s.total_duration_sec || 0);
+        const safetyColor = getSafetyColor(s.safety_score);
+        const riskBadge = getRiskBadgeClass(s.max_risk_level);
+
+        return `
+        <li class="session-item" onclick="showSessionDetail(${s.id})">
+            <span class="session-item__time">${timeStr}</span>
+            <span class="session-item__value">${duration}</span>
+            <span class="session-item__value">
+                <span class="${s.total_violations > 0 ? 'text-critical' : ''}">${s.total_violations}</span>
+            </span>
+            <span class="session-item__value">
+                <span class="badge ${riskBadge}">${s.max_risk_level}</span>
+            </span>
+            <span class="session-item__value" style="color: ${safetyColor}; font-weight: 700;">
+                ${s.safety_score.toFixed(1)}%
+            </span>
+            <span class="session-item__value">
+                <button class="btn btn-outline btn-sm" onclick="event.stopPropagation(); showSessionDetail(${s.id})">📄</button>
+            </span>
+        </li>`;
+    }).join('');
+}
+
+function updateSummaryStats(sessions) {
+    document.getElementById('statTotalSessions').textContent = sessions.length;
+
+    const totalViolations = sessions.reduce((sum, s) => sum + (s.total_violations || 0), 0);
+    document.getElementById('statTotalViolations').textContent = totalViolations;
+
+    const totalTime = sessions.reduce((sum, s) => sum + (s.total_duration_sec || 0), 0);
+    const hours = Math.floor(totalTime / 3600);
+    const mins = Math.floor((totalTime % 3600) / 60);
+    document.getElementById('statTotalTime').textContent = `${hours}h ${mins}m`;
+
+    if (sessions.length > 0) {
+        const avgSafety = sessions.reduce((sum, s) => sum + (s.safety_score || 0), 0) / sessions.length;
+        document.getElementById('statAvgSafety').textContent = `${avgSafety.toFixed(1)}%`;
+    }
+}
+
+// ── Session Detail ───────────────────────────────
+async function showSessionDetail(sessionId) {
+    const modal = document.getElementById('detailModal');
+    modal.classList.add('show');
+    document.getElementById('modalTitle').textContent = `Chi Tiết Phiên #${sessionId}`;
+
+    try {
+        const res = await fetch(`/api/session/${sessionId}/stats`);
+        const data = await res.json();
+        renderDetailModal(data);
+    } catch (err) {
+        console.error('Failed to load session stats:', err);
+        document.getElementById('modalBody').innerHTML =
+            '<p style="text-align:center;color:var(--text-muted);">Không thể tải dữ liệu</p>';
+    }
+}
+
+function renderDetailModal(data) {
+    const session = data.session;
+    const summary = data.summary;
+
+    // Stats cards
+    document.getElementById('modalStats').innerHTML = `
+        <div class="card stat-card">
+            <div class="stat-card__value" style="color:${getSafetyColor(session.safety_score)}">${session.safety_score.toFixed(1)}%</div>
+            <div class="stat-card__label">Điểm An Toàn</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-card__value text-critical">${session.total_violations}</div>
+            <div class="stat-card__label">Vi Phạm</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-card__value">${formatDuration(session.total_duration_sec)}</div>
+            <div class="stat-card__label">Thời Lượng</div>
+        </div>
+        <div class="card stat-card">
+            <div class="stat-card__value">${session.avg_risk_level.toFixed(2)}</div>
+            <div class="stat-card__label">Risk TB</div>
+        </div>
+    `;
+
+    // Timeline chart
+    renderModalTimeline(data.timeline);
+
+    // Pie chart
+    renderModalPie(data.behavior_distribution);
+
+    // Violations table
+    renderViolationsTable(data.violations);
+}
+
+function renderModalTimeline(timeline) {
+    const ctx = document.getElementById('modalTimelineChart');
+    if (modalTimelineChartInstance) modalTimelineChartInstance.destroy();
+
+    const labels = timeline.map((e, i) => i);
+    const riskData = timeline.map(e => e.risk_level);
+
+    const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 180);
+    gradient.addColorStop(0, 'rgba(59,130,246,0.3)');
+    gradient.addColorStop(1, 'rgba(59,130,246,0.01)');
+
+    modalTimelineChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels,
+            datasets: [{
+                label: 'Risk Level',
+                data: riskData,
+                borderColor: '#3b82f6',
+                backgroundColor: gradient,
+                fill: true,
+                tension: 0.3,
+                pointRadius: 0,
+                borderWidth: 2,
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { display: false },
+                y: { min: 0, max: 4, grid: { color: 'rgba(148,163,184,0.08)' }, ticks: { color: '#64748b' } }
+            }
+        }
+    });
+}
+
+function renderModalPie(distribution) {
+    const ctx = document.getElementById('modalPieChart');
+    if (modalPieChartInstance) modalPieChartInstance.destroy();
+
+    const labels = Object.keys(distribution);
+    const values = Object.values(distribution);
+    const colors = labels.map(l => {
+        const colorMap = {
+            safe: '#22c55e', phone_visible: '#eab308', holding: '#f59e0b',
+            distracted: '#f97316', calling: '#f97316', texting: '#ef4444'
+        };
+        return colorMap[l] || '#64748b';
+    });
+
+    if (labels.length === 0) {
+        labels.push('Không có vi phạm');
+        values.push(1);
+        colors.push('#22c55e');
+    }
+
+    modalPieChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels,
+            datasets: [{ data: values, backgroundColor: colors, borderWidth: 0 }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { color: '#94a3b8', padding: 12, font: { size: 11 } } }
+            },
+            cutout: '60%',
+        }
+    });
+}
+
+function renderViolationsTable(violations) {
+    const tbody = document.getElementById('violationsBody');
+    if (violations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:20px;">Không có vi phạm</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = violations.map(v => {
+        const time = v.timestamp ? new Date(v.timestamp).toLocaleTimeString('vi-VN') : '--';
+        const riskBadge = getRiskBadgeClass(v.risk_level);
+        return `
+        <tr>
+            <td style="font-family:var(--font-mono);font-size:0.85rem;">${time}</td>
+            <td><span class="badge ${riskBadge}">${v.risk_label}</span></td>
+            <td style="text-align:center;font-weight:700;">${v.risk_level}</td>
+            <td style="text-align:center;">${(v.severity * 100).toFixed(0)}%</td>
+            <td style="text-align:center;font-family:var(--font-mono);">${v.duration_seconds.toFixed(1)}s</td>
+            <td style="text-align:center;">${v.phone_held ? '📱' : '—'}</td>
+            <td style="text-align:center;">${v.head_looking_road ? '✅' : '❌'}</td>
+        </tr>`;
+    }).join('');
+}
+
+// ── Utilities ────────────────────────────────────
+function closeModal() {
+    document.getElementById('detailModal').classList.remove('show');
+}
+
+document.getElementById('detailModal').addEventListener('click', (e) => {
+    if (e.target.id === 'detailModal') closeModal();
+});
+
+function formatDuration(seconds) {
+    if (!seconds || seconds <= 0) return '0s';
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = Math.floor(seconds % 60);
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+}
+
+function getSafetyColor(score) {
+    if (score >= 80) return 'var(--risk-safe)';
+    if (score >= 60) return 'var(--risk-low)';
+    if (score >= 40) return 'var(--risk-medium)';
+    if (score >= 20) return 'var(--risk-high)';
+    return 'var(--risk-critical)';
+}
+
+function getRiskBadgeClass(level) {
+    const map = { 0: 'badge-safe', 1: 'badge-low', 2: 'badge-medium', 3: 'badge-high', 4: 'badge-critical' };
+    return map[level] || 'badge-safe';
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Giám sát tài xế real-time — phát hiện sử dụng điện thoại khi lái xe">
+    <title>Giám Sát Real-Time — DriverGuard AI</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+
+<body>
+
+    <!-- ── Navbar ──────────────────────────────────── -->
+    <nav class="navbar" id="navbar">
+        <div class="navbar__brand">
+            <span class="navbar__brand-icon">🚗</span>
+            <div class="navbar__brand-text">
+                <span>DriverGuard</span> AI
+            </div>
+        </div>
+        <ul class="navbar__nav">
+            <li><a href="/" class="navbar__link" id="nav-home">🏠 Trang Chủ</a></li>
+            <li><a href="/monitor" class="navbar__link active" id="nav-monitor">📹 Giám Sát</a></li>
+            <li><a href="/history" class="navbar__link" id="nav-history">📊 Lịch Sử</a></li>
+        </ul>
+        <div class="navbar__status">
+            <span class="status-dot" id="systemStatus"></span>
+            <span id="systemStatusText">Chờ kết nối...</span>
+        </div>
+    </nav>
+
+    <!-- ── Alert Banner ────────────────────────────── -->
+    <div class="alert-banner" id="alertBanner">
+        <span class="alert-banner__icon">⚠️</span>
+        <span id="alertBannerText">CẢNH BÁO: Phát hiện vi phạm!</span>
+    </div>
+
+    <!-- ── Monitor Layout ──────────────────────────── -->
+    <div class="monitor-layout">
+
+        <!-- === Left: Video Feed === -->
+        <div class="video-container" id="videoContainer">
+            <img class="video-feed hidden" id="videoFeed" alt="Camera feed">
+
+            <!-- Placeholder when no video -->
+            <div class="video-placeholder" id="videoPlaceholder">
+                <div class="video-placeholder__icon">📹</div>
+                <p>Nhấn <strong>Bắt Đầu Giám Sát</strong> để bắt đầu</p>
+                <button class="btn btn-primary" id="startBtnMain" onclick="startSession()">
+                    ▶ Bắt Đầu Giám Sát
+                </button>
+            </div>
+
+            <!-- Overlay badges -->
+            <div class="video-overlay hidden" id="videoOverlay">
+                <span class="video-overlay__badge" id="overlayFps" style="color: var(--risk-safe);">
+                    -- FPS
+                </span>
+                <span class="video-overlay__badge" id="overlaySource">
+                    📹 --
+                </span>
+            </div>
+
+            <!-- Controls -->
+            <div class="video-controls hidden" id="videoControls">
+                <button class="btn btn-danger btn-sm" onclick="stopSession()" id="stopBtn">
+                    ⏹ Dừng Giám Sát
+                </button>
+                <span id="sessionDuration"
+                    style="font-family: var(--font-mono); font-size: 0.85rem; color: var(--text-secondary);">
+                    00:00:00
+                </span>
+            </div>
+        </div>
+
+        <!-- === Right Panel === -->
+        <div class="right-panel">
+
+            <!-- Risk Gauge -->
+            <div class="card">
+                <div class="card__header">
+                    <span class="card__title">🎯 Mức Độ Rủi Ro</span>
+                    <span class="badge badge-safe" id="riskBadge">SAFE</span>
+                </div>
+                <div class="card__body risk-gauge" id="riskGauge">
+                    <div class="risk-gauge__circle">
+                        <svg class="risk-gauge__svg" viewBox="0 0 160 160">
+                            <circle class="risk-gauge__bg" cx="80" cy="80" r="70"></circle>
+                            <circle class="risk-gauge__fill" id="gaugeCircle" cx="80" cy="80" r="70"></circle>
+                        </svg>
+                        <div class="risk-gauge__center">
+                            <div class="risk-gauge__level" id="riskLevelNum">0</div>
+                            <div class="risk-gauge__label" id="riskLevelLabel">safe</div>
+                        </div>
+                    </div>
+                    <div class="risk-gauge__severity">
+                        <div style="display: flex; justify-content: space-between; font-size: 0.8rem;">
+                            <span class="text-muted">Severity</span>
+                            <span id="severityValue" style="font-family: var(--font-mono);">0%</span>
+                        </div>
+                        <div class="severity-bar">
+                            <div class="severity-bar__fill" id="severityFill"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Status Table -->
+            <div class="card">
+                <div class="card__header">
+                    <span class="card__title">📋 Trạng Thái</span>
+                </div>
+                <div class="card__body">
+                    <div class="status-table">
+                        <div class="status-row">
+                            <span class="status-row__label">📱 Phone Detected</span>
+                            <span class="status-row__value">
+                                <span class="status-indicator off" id="phoneDetectedDot"></span>
+                                <span id="phoneDetectedText">No</span>
+                            </span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-row__label">✋ Phone Held</span>
+                            <span class="status-row__value">
+                                <span class="status-indicator off" id="phoneHeldDot"></span>
+                                <span id="phoneHeldText">No</span>
+                            </span>
+                        </div>
+
+                        <div class="status-row">
+                            <span class="status-row__label">⏱ Duration</span>
+                            <span class="status-row__value" id="durationText">0.0s</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Alerts -->
+            <div class="card" style="flex: 1; min-height: 0;">
+                <div class="card__header">
+                    <span class="card__title">🔔 Cảnh Báo Gần Đây</span>
+                    <span class="badge badge-critical hidden" id="alertCountBadge">0</span>
+                </div>
+                <div class="card__body" style="padding: 12px;">
+                    <ul class="alert-list" id="alertList">
+                        <li style="text-align: center; color: var(--text-muted); padding: 20px; font-size: 0.85rem;">
+                            Chưa có cảnh báo nào
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- === Bottom: Chart + Timeline === -->
+        <div class="bottom-panel">
+            <!-- Safety Score Timeline -->
+            <div class="card">
+                <div class="card__header">
+                    <span class="card__title">📈 Safety Score Timeline</span>
+                    <span class="text-muted" style="font-size: 0.8rem;" id="chartInfo">Real-time</span>
+                </div>
+                <div class="card__body">
+                    <div class="chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Stats -->
+            <div class="card">
+                <div class="card__header">
+                    <span class="card__title">📊 Phiên Hiện Tại</span>
+                </div>
+                <div class="card__body">
+                    <div class="status-table">
+                        <div class="status-row">
+                            <span class="status-row__label">Tổng Frame</span>
+                            <span class="status-row__value" id="totalFrames">0</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-row__label">Vi Phạm</span>
+                            <span class="status-row__value text-critical" id="totalViolations">0</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-row__label">Risk TB</span>
+                            <span class="status-row__value" id="avgRisk">0.00</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-row__label">Risk Max</span>
+                            <span class="status-row__value" id="maxRisk">0</span>
+                        </div>
+                        <div class="status-row">
+                            <span class="status-row__label">FPS</span>
+                            <span class="status-row__value" id="currentFps">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Scripts ─────────────────────────────────── -->
+    <script src="/static/js/charts.js?v=3"></script>
+    <script src="/static/js/alerts.js?v=3"></script>
+    <script src="/static/js/monitor.js?v=3"></script>
+
+</body>
+
+</html>

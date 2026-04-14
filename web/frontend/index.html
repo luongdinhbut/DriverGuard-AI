@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Hệ thống giám sát tài xế sử dụng AI phát hiện sử dụng điện thoại khi lái xe real-time">
+    <title>Driver Monitoring System — Giám Sát Tài Xế Thông Minh</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <!-- ── Navbar ──────────────────────────────────── -->
+    <nav class="navbar" id="navbar">
+        <div class="navbar__brand">
+            <span class="navbar__brand-icon">🚗</span>
+            <div class="navbar__brand-text">
+                <span>DriverGuard</span> AI
+            </div>
+        </div>
+        <ul class="navbar__nav">
+            <li><a href="/" class="navbar__link active" id="nav-home">🏠 Trang Chủ</a></li>
+            <li><a href="/monitor" class="navbar__link" id="nav-monitor">📹 Giám Sát</a></li>
+            <li><a href="/history" class="navbar__link" id="nav-history">📊 Lịch Sử</a></li>
+        </ul>
+        <div class="navbar__status">
+            <span class="status-dot" id="systemStatus"></span>
+            <span id="systemStatusText">Hệ thống sẵn sàng</span>
+        </div>
+    </nav>
+
+    <!-- ── Hero Section ────────────────────────────── -->
+    <section class="hero">
+        <div class="hero__badge">
+            ⚡ Powered by YOLOv8 + MediaPipe AI
+        </div>
+        <h1 class="hero__title">
+            Giám Sát Tài Xế<br>
+            <span class="gradient-text">Thông Minh Real-Time</span>
+        </h1>
+        <p class="hero__subtitle">
+            Hệ thống AI phát hiện sử dụng điện thoại khi lái xe với độ chính xác cao.
+            Theo dõi real-time, cảnh báo tức thì, bảo vệ an toàn giao thông.
+        </p>
+        <div class="hero__actions">
+            <a href="/monitor" class="btn btn-primary btn-lg" id="startBtn">
+                🎬 Bắt Đầu Giám Sát
+            </a>
+            <a href="/history" class="btn btn-outline btn-lg">
+                📊 Xem Lịch Sử
+            </a>
+        </div>
+
+        <div class="stats-row">
+            <div class="stat-item">
+                <div class="stat-item__value">4</div>
+                <div class="stat-item__label">Mức Độ Rủi Ro</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-item__value">30+</div>
+                <div class="stat-item__label">FPS Real-time</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-item__value">GPU</div>
+                <div class="stat-item__label">Tăng Tốc CUDA</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-item__value">24/7</div>
+                <div class="stat-item__label">Giám Sát Liên Tục</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Features ────────────────────────────────── -->
+    <section class="features">
+        <h2 class="features__title">Tính Năng Nổi Bật</h2>
+        <div class="features__grid">
+            <div class="feature-card">
+                <div class="feature-card__icon blue">📱</div>
+                <h3 class="feature-card__title">Phát Hiện Điện Thoại</h3>
+                <p class="feature-card__desc">
+                    YOLOv8 nhận diện điện thoại trong khung hình, phân biệt
+                    đang cầm, đang gọi, hay đang nhắn tin.
+                </p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-card__icon purple">🧠</div>
+                <h3 class="feature-card__title">Phân Tích Khuôn Mặt</h3>
+                <p class="feature-card__desc">
+                    MediaPipe theo dõi hướng đầu tài xế — phát hiện
+                    khi mất tập trung nhìn đường.
+                </p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-card__icon cyan">⚡</div>
+                <h3 class="feature-card__title">Cảnh Báo Tức Thì</h3>
+                <p class="feature-card__desc">
+                    5 mức rủi ro (Safe → Texting), cảnh báo bằng
+                    hình ảnh và âm thanh khi phát hiện vi phạm.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ── Risk Levels Preview ─────────────────────── -->
+    <section class="features">
+        <h2 class="features__title">Hệ Thống 5 Mức Rủi Ro</h2>
+        <div class="features__grid" style="grid-template-columns: repeat(5, 1fr);">
+            <div class="feature-card" style="text-align: center; padding: 24px 16px;">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">🟢</div>
+                <h3 class="feature-card__title text-safe">Level 0</h3>
+                <p class="feature-card__desc">Safe — An toàn</p>
+            </div>
+            <div class="feature-card" style="text-align: center; padding: 24px 16px;">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">🟡</div>
+                <h3 class="feature-card__title text-low">Level 1</h3>
+                <p class="feature-card__desc">Phone Visible</p>
+            </div>
+            <div class="feature-card" style="text-align: center; padding: 24px 16px;">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">🟡</div>
+                <h3 class="feature-card__title text-medium">Level 2</h3>
+                <p class="feature-card__desc">Holding Phone</p>
+            </div>
+            <div class="feature-card" style="text-align: center; padding: 24px 16px;">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">🟠</div>
+                <h3 class="feature-card__title text-high">Level 3</h3>
+                <p class="feature-card__desc">Calling / Distracted</p>
+            </div>
+            <div class="feature-card" style="text-align: center; padding: 24px 16px;">
+                <div style="font-size: 2.5rem; margin-bottom: 8px;">🔴</div>
+                <h3 class="feature-card__title text-critical">Level 4</h3>
+                <p class="feature-card__desc">Texting — Nguy hiểm!</p>
+            </div>
+        </div>
+    </section>
+
+</body>
+
+</html>

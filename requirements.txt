@@ -1,0 +1,37 @@
+# ╔══════════════════════════════════════════════════╗
+# ║  Driver Monitoring System — Python Dependencies  ║
+# ║  Python 3.12 · Tested on Windows 10/11           ║
+# ╚══════════════════════════════════════════════════╝
+
+# ── Core CV / ML ──────────────────────────────────
+opencv-python==4.13.0.92
+numpy==2.4.4
+mediapipe==0.10.33
+
+# ── YOLO Backend: Ultralytics (.pt) ──────────────
+# Bao gồm torch + torchvision (cài riêng, xem SETUP.md)
+ultralytics==8.4.33
+
+# ── PyTorch (CUDA 12.1) ─────────────────────────
+# Cài qua lệnh riêng (xem SETUP.md), KHÔNG cài qua pip install -r:
+#   pip install torch==2.5.1+cu121 torchvision==0.20.1+cu121 torchaudio==2.5.1+cu121 \
+#       --index-url https://download.pytorch.org/whl/cu121
+# Nếu máy KHÔNG có GPU NVIDIA, dùng bản CPU:
+#   pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1
+
+# ── YOLO Backend: ONNX Runtime (.onnx) ───────────
+# Dùng 1 trong 2 (GPU hoặc CPU):
+#   pip install onnxruntime-gpu   # CUDA — nhanh hơn
+#   pip install onnxruntime       # CPU only
+onnxruntime==1.24.4
+
+# ── Web Backend ──────────────────────────────────
+fastapi==0.135.3
+uvicorn==0.43.0
+websockets==16.0
+sqlalchemy==2.0.49
+pydantic==2.12.5
+
+# ── Evaluation / Visualization ───────────────────
+matplotlib==3.10.8
+seaborn==0.13.2

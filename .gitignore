@@ -1,0 +1,58 @@
+# ╔══════════════════════════════════════════════════╗
+# ║  DriverGuard AI — .gitignore                     ║
+# ╚══════════════════════════════════════════════════╝
+
+# ── Python ────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ── Virtual Environment ──────────────────────────
+venv/
+.venv/
+env/
+.env
+
+# ── IDE ──────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ── Model Weights (large binary files) ───────────
+*.pt
+*.pth
+*.onnx
+models/*.task
+
+# ── Test Videos (large media files) ──────────────
+*.mp4
+*.avi
+*.mkv
+*.mov
+
+# ── Calibration Data (personal/device-specific) ──
+calibration.json
+
+# ── Database ─────────────────────────────────────
+*.db
+*.sqlite3
+
+# ── Screenshots (generated at runtime) ───────────
+web/screenshots/
+
+# ── Evaluation Results (generated) ───────────────
+evaluation_results/
+
+# ── Annotations (dataset-specific) ───────────────
+annotations/
+
+# ── OS Files ─────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
